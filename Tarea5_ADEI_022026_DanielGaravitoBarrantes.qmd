@@ -1,0 +1,67 @@
+---
+title: "Entrega Tarea 5"
+subtitle: "Tarea 5 materia ADEI. Universidad Nacional de Colombia, sede Medellín"
+author:
+  - Julián Esteban Ariza Caro
+  - Daniel Alexander Garavito Barrantes
+  - Sebastián Valencia Botero
+date: today
+date-format: long
+lang: es
+format:
+  pdf:
+    number-sections: true
+    toc: true
+    fig-width: 6
+    fig-height: 4
+    geometry:
+      - a4paper
+      - margin=1.5cm
+      - landscape
+    include-in-header:
+      text: |
+        \usepackage{tabularx}
+        \usepackage{xcolor}
+        \usepackage{array}
+        \usepackage{graphicx}
+editor: visual
+execute: 
+  echo: false
+---
+
+# Numeral 1
+
+## Woodward 5.3
+
+
+![Ejercicio 5.3](imagenes-ejer/ejer-5_3.png){width="100%"}
+
+```{r}
+
+datos_53 <- read.table("datos_05.txt", header = TRUE)
+
+```
+
+
+
+
+
+# Numeral 2
+
+## Woodward ejercicio 5.4
+
+![Ejercicio 5.4](imagenes-ejer/ejer-5_4.png){width="100%"}
+
+# Numeral 3
+
+## Woodward 6.3
+
+![Ejercicio 6.3](imagenes-ejer/ejer-6_3.png){width="100%"}
+
+## Woodward 6.8
+
+![Ejercicio 6.8](imagenes-ejer/ejer-6_8.png){width="100%"}
+
+## Woodward 6.12
+
+![Ejercicio 6.12](imagenes-ejer/ejer-6_12.png){width="100%"}
