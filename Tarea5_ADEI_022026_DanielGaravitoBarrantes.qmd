@@ -35,9 +35,7 @@ execute:
 
 ![sobre los datos](imagenes-ejer/ejer-5_3-comple.png){width="50%"}
 
-
 ![Ejercicio 5.3](imagenes-ejer/ejer-5_3.png){width="100%"}
-
 
 Al leer los datos se obtienen 682 observaciones con las variables de:
 
@@ -52,8 +50,10 @@ library(ggfortify)
 library(gridExtra)
 library(survminer)
 library(knitr)
-```
+library(epiR)
 
+
+```
 
 ```{r}
 
@@ -85,7 +85,6 @@ by(df$tiempo, df$educacion, summary)
 
 ```
 
-
 ```{r}
 
 
@@ -98,7 +97,6 @@ kable(
 )
 
 ```
-
 
 ```{r}
 
@@ -115,7 +113,6 @@ ggplot(df, aes(y = tiempo, x = educacion, group = educacion, fill = educacion)) 
 ```{r}
 KM_fit <- survfit(Surv(tiempo, status) ~ educacion, data = df)
 ```
-
 
 ```{r}
 
@@ -170,7 +167,6 @@ tabla_km_resumen <- function(modelo_km, titulo = "") {
 
 ```
 
-
 ```{r}
 
 # summary(KM_alf)
@@ -188,8 +184,6 @@ tabla_km_resumen(KM_ana, "Estimación Kaplan-Meier: Grupo Analfabeta")
 
 
 ```
-
-
 
 ### ii) Grafico de la curva de superviviencia alfabetizados vs analfabetas
 
@@ -210,7 +204,6 @@ grasuv_2 <- ggsurvplot(KM_fit, data = df,
            surv.median.line = "hv", alpha = 0.7)
 
 ```
-
 
 ![Grafico de supervivencia 5.3 ii](imagenes-ejer/5_3_grafico.png){width="95%"}
 
@@ -249,7 +242,6 @@ cat("IC 99% de la diferencia: [", round(IC_dif[1], 4), ",", round(IC_dif[2], 4),
 
 ```
 
-
 ```{r}
 
 
@@ -258,6 +250,7 @@ p_dif <- 2 * (1 - pnorm(abs(z_obs)))
 cat("z =", round(z_obs, 3), " p-valor =", round(p_dif, 4), "\n")
 
 ```
+
 ### iv) Test log-rank para la supervivencia de analfabetas vs alfabetizados
 
 ```{r}
@@ -269,7 +262,6 @@ p_lr <- 1 - pchisq(lr$chisq, df = length(lr$n) - 1)
 cat("Chi-cuadrado =", round(lr$chisq, 3), " gl = 1  p-valor =", signif(p_lr, 4), "\n")
 
 ```
-
 
 # Numeral 2
 
@@ -283,9 +275,410 @@ cat("Chi-cuadrado =", round(lr$chisq, 3), " gl = 1  p-valor =", signif(p_lr, 4),
 
 ![Ejercicio 6.3](imagenes-ejer/ejer-6_3.png){width="100%"}
 
+
+```{r}
+
+alimentos <- list(
+  "Pollo empanizado" = c(a = 14, b = 5, c = 11, d = 6),
+  "Cualquier pollo"  = c(a = 16, b = 3, c = 16, d = 1),
+  "Rollos de huevo"  = c(a = 14, b = 5, c = 3,  d = 14),
+  "Arroz frito"      = c(a = 14, b = 5, c = 9,  d = 8)
+)
+
+tabla_2x2 <- function(x) {
+  t2 <- data.frame(
+    Consumo   = c("Sí", "No", "Total"),
+    Casos     = c(x[["a"]], x[["b"]], x[["a"]] + x[["b"]]),
+    Controles = c(x[["c"]], x[["d"]], x[["c"]] + x[["d"]])
+  )
+  t2$Total <- t2$Casos + t2$Controles
+  kable(t2, align = "c")
+}
+
+
+medidas <- function(x) {
+  m  <- matrix(x[c("a", "b", "c", "d")], nrow = 2)
+  or <- (x[["a"]] * x[["d"]]) / (x[["b"]] * x[["c"]])
+  se <- sqrt(sum(1 / x))
+  ic <- exp(log(or) + c(-1.96, 1.96) * se)
+  chi <- suppressWarnings(chisq.test(m, correct = TRUE))
+
+  data.frame(
+    OR       = sprintf("%.2f", or),
+    IC       = sprintf("(%.2f; %.2f)", ic[1], ic[2]),
+    Chi      = sprintf("%.2f", chi$statistic),
+    p_chi    = sprintf("%.3f", chi$p.value),
+    p_fisher = sprintf("%.3f", fisher.test(m)$p.value)
+  )
+}
+```
+
+### Definición de casos y controles
+
+- **Casos (n = 19):** personas que presentaron diarrea o síndrome entérico, confirmado mediante cultivo, después de consumir alimentos en el restaurante entre el 27 de agosto y el 15 de septiembre de 1995.
+- **Controles (n = 17):** acompañantes sanos de los casos durante las comidas o personas que consumieron alimentos en el restaurante durante el periodo del brote.
+
+### Tablas de contingencia
+
+Para cada alimento se construyó una tabla $2 \times 2$ según la condición (caso o control) y el consumo (sí o no). Quienes no consumieron cada alimento se obtuvieron restando los consumidores del total de cada grupo. En cada tabla, $a$ y $b$ son los casos que consumieron y no consumieron el alimento, y $c$ y $d$ son los controles que lo consumieron y no lo consumieron.
+
+```{r}
+#| label: tbl-empanizado
+#| tbl-cap: "Consumo de pollo empanizado"
+tabla_2x2(alimentos[["Pollo empanizado"]])
+```
+
+```{r}
+#| label: tbl-pollo
+#| tbl-cap: "Consumo de cualquier pollo"
+tabla_2x2(alimentos[["Cualquier pollo"]])
+```
+
+```{r}
+#| label: tbl-rollos
+#| tbl-cap: "Consumo de rollos de huevo"
+tabla_2x2(alimentos[["Rollos de huevo"]])
+```
+
+```{r}
+#| label: tbl-arroz
+#| tbl-cap: "Consumo de arroz frito"
+tabla_2x2(alimentos[["Arroz frito"]])
+```
+
+### Medidas de asociación
+
+*Odds ratio*:
+
+$$
+\widehat{OR} = \frac{a \cdot d}{b \cdot c}
+$$
+
+Error estándar e intervalo de confianza del 95 % (método de Woolf):
+
+$$
+SE(\ln \widehat{OR}) = \sqrt{\frac{1}{a} + \frac{1}{b} + \frac{1}{c} + \frac{1}{d}}
+$$
+
+$$
+IC_{95\%}(OR) = \exp\left[\ln(\widehat{OR}) \pm 1.96 \times SE(\ln \widehat{OR})\right]
+$$
+
+Prueba $\chi^2$ con corrección de continuidad de Yates:
+
+$$
+\chi^2_{\text{Yates}} = \frac{n\left(|ad - bc| - n/2\right)^2}{(a+b)(c+d)(a+c)(b+d)}
+$$
+
+Con $n = 36$, si alguna celda tiene un valor esperado menor que 5, se prefiere la prueba exacta de Fisher.
+
+### Cálculos por alimento
+
+#### Pollo empanizado
+
+$$
+\widehat{OR} = \frac{14 \times 6}{5 \times 11} = \frac{84}{55} = 1.53
+$$
+
+$$
+SE(\ln \widehat{OR}) = \sqrt{\frac{1}{14}+\frac{1}{5}+\frac{1}{11}+\frac{1}{6}} = 0.7273
+$$
+
+$$
+IC_{95\%} = \exp\left[\ln(1.5273) \pm 1.96 \times 0.7273\right] = (0.37;\ 6.35)
+$$
+
+$$
+E_{\min} = \frac{11 \times 17}{36} = 5.19
+$$
+
+$$
+\chi^2_{\text{Yates}} = \frac{36\left(|84-55|-18\right)^2}{19 \times 17 \times 25 \times 11} = 0.05 \quad (p = 0.82)
+$$
+
+El intervalo incluye el 1 y $p > 0.05$ (Fisher: $p = 0.72$), por lo que no hay evidencia de asociación.
+
+##### Comprobación en R
+
+```{r}
+# Pollo empanizado
+pollo_emp <- matrix(c(14, 5, 11, 6), ncol = 2)
+
+chisq.test(pollo_emp, correct = FALSE)
+fisher.test(pollo_emp)
+epi.2by2(pollo_emp, method = "case.control")
+```
+
+
+#### Cualquier pollo
+
+$$
+\widehat{OR} = \frac{16 \times 1}{3 \times 16} = \frac{16}{48} = 0.33
+$$
+
+$$
+SE(\ln \widehat{OR}) = \sqrt{\frac{1}{16}+\frac{1}{3}+\frac{1}{16}+\frac{1}{1}} = 1.2076
+$$
+
+$$
+IC_{95\%} = \exp\left[\ln(0.3333) \pm 1.96 \times 1.2076\right] = (0.03;\ 3.55)
+$$
+
+$$
+E_{\min} = \frac{4 \times 17}{36} = 1.89
+$$
+
+$$
+\chi^2_{\text{Yates}} = \frac{36\left(|16-48|-18\right)^2}{19 \times 17 \times 32 \times 4} = 0.17 \quad (p = 0.68)
+$$
+
+Como $E_{\min} < 5$, se prefiere la prueba exacta de Fisher ($p = 0.61$). No hay asociación significativa: casi todos, casos y controles, comieron algún plato con pollo.
+
+##### Comprobación en R
+
+```{r}
+# Cualquier pollo
+cualq_pollo <- matrix(c(16, 3, 16, 1), ncol = 2)
+
+chisq.test(cualq_pollo, correct = FALSE)
+fisher.test(cualq_pollo)
+epi.2by2(cualq_pollo, method = "case.control")
+```
+
+
+#### Rollos de huevo
+
+$$
+\widehat{OR} = \frac{14 \times 14}{5 \times 3} = \frac{196}{15} = 13.07
+$$
+
+$$
+SE(\ln \widehat{OR}) = \sqrt{\frac{1}{14}+\frac{1}{5}+\frac{1}{3}+\frac{1}{14}} = 0.8223
+$$
+
+$$
+IC_{95\%} = \exp\left[\ln(13.0667) \pm 1.96 \times 0.8223\right] = (2.61;\ 65.48)
+$$
+
+$$
+E_{\min} = \frac{17 \times 17}{36} = 8.03
+$$
+
+$$
+\chi^2_{\text{Yates}} = \frac{36\left(|196-15|-18\right)^2}{19 \times 17 \times 17 \times 19} = 9.17 \quad (p = 0.0025)
+$$
+
+El intervalo no incluye el 1 y $p < 0.05$ (Fisher: $p = 0.001$). La *odds* de haber consumido rollos de huevo fue 13.07 veces mayor en los casos que en los controles.
+
+##### Comprobación en R
+
+```{r}
+# Rollos de huevo 
+rollos <- matrix(c(14, 5, 3, 14), ncol = 2)
+
+chisq.test(rollos, correct = FALSE)
+fisher.test(rollos)
+epi.2by2(rollos, method = "case.control")
+
+```
+
+
+#### Arroz frito
+
+$$
+\widehat{OR} = \frac{14 \times 8}{5 \times 9} = \frac{112}{45} = 2.49
+$$
+
+$$
+SE(\ln \widehat{OR}) = \sqrt{\frac{1}{14}+\frac{1}{5}+\frac{1}{9}+\frac{1}{8}} = 0.7124
+$$
+
+$$
+IC_{95\%} = \exp\left[\ln(2.4889) \pm 1.96 \times 0.7124\right] = (0.62;\ 10.06)
+$$
+
+$$
+E_{\min} = \frac{13 \times 17}{36} = 6.14
+$$
+
+$$
+\chi^2_{\text{Yates}} = \frac{36\left(|112-45|-18\right)^2}{19 \times 17 \times 23 \times 13} = 0.90 \quad (p = 0.34)
+$$
+
+El intervalo incluye el 1 y $p > 0.05$ (Fisher: $p = 0.30$), por lo que no hay asociación estadísticamente significativa.
+
+##### Comprobación en R
+
+```{r}
+# Arroz frito
+arroz <- matrix(c(14, 5, 9, 8), ncol = 2)
+
+chisq.test(arroz, correct = FALSE)
+fisher.test(arroz)
+epi.2by2(arroz, method = "case.control")
+```
+
+
+### Resumen y conclusión
+
+```{r}
+#| label: tbl-resumen
+#| tbl-cap: "Medidas de asociación por alimento"
+resumen <- do.call(rbind, lapply(alimentos, medidas))
+resumen <- cbind(Alimento = names(alimentos), resumen)
+
+kable(
+  resumen,
+  row.names = FALSE,
+  align = "lccccc",
+  col.names = c("Alimento", "OR", "IC 95 %", "Chi² (Yates)",
+                "p (Chi²)", "p (Fisher)")
+)
+```
+
+Como muestra la @tbl-resumen, los **rollos de huevo** son la fuente más probable del brote de *Salmonella enteritidis*. Es el único alimento con una asociación estadísticamente significativa ($\chi^2 = 9.17$; $p = 0.003$; Fisher $p = 0.001$) y un *odds ratio* elevado ($\widehat{OR} = 13.07$; $IC_{95\%}$: 2.61 a 65.48). Sin embargo, el tamaño de muestra es pequeño ($n = 36$), por lo que los intervalos de confianza son amplios e imprecisos.
+
 ## Woodward 6.8
 
 ![Ejercicio 6.8](imagenes-ejer/ejer-6_8.png){width="100%"}
+
+
+Estudio con pareo 1:1. La exposición es el contacto de la madre con polvo de algodón, lana o fibras sintéticas durante el embarazo.
+
+### Tabla de pares
+
+```{r}
+#| label: tbl-pares
+#| tbl-cap: "Pares según la exposición del caso y del control"
+
+pares <- data.frame(
+  control = c("Sí", "No", "Total"),
+  si      = c(1, 11, 12),
+  no      = c(2, 114, 116),
+  total   = c(3, 125, 128)
+)
+
+kable(
+  pares,
+  align = "lccc",
+  col.names = c("Control expuesto", "Caso expuesto: Sí",
+                "Caso expuesto: No", "Total")
+)
+```
+
+- **Pares concordantes** ($c_1 + c_2 = 1 + 114 = 115$): el caso y el control tienen la misma exposición, por lo que no aportan información sobre la asociación.
+- **Pares discordantes** ($d = d_1 + d_2 = 11 + 2 = 13$):
+    - $d_1 = 11$: el caso está expuesto y el control no.
+    - $d_2 = 2$: el control está expuesto y el caso no.
+
+```{r}
+#| label: matriz
+#| echo: false
+x <- matrix(c(1, 2, 11, 114), ncol = 2,
+            dimnames = list(Caso = c("Si", "No"),
+                            Control = c("Si", "No")))
+d1 <- x[1, 2]  
+d2 <- x[2, 1]  
+```
+
+### Prueba de McNemar
+
+- $H_0: \Psi = 1$, no hay asociación entre la exposición y la leucemia.
+- $H_1: \Psi \neq 1$, sí hay asociación.
+
+Con corrección de continuidad:
+
+$$
+\chi^2 = \frac{\left(|d_1 - d_2| - 1\right)^2}{d_1 + d_2} = \frac{(9-1)^2}{13} = 4.92
+$$
+
+Sin corrección de continuidad:
+
+$$
+\chi^2 = \frac{(d_1 - d_2)^2}{d_1 + d_2} = \frac{81}{13} = 6.23
+$$
+
+Como $4.92 > \chi^2_{1;\,0.05} = 3.84$, se rechaza $H_0$.
+
+#### Comprobación en R
+
+```{r}
+#| label: mcnemar
+mcnemar.test(x, correct = TRUE)
+mcnemar.test(x, correct = FALSE)
+```
+
+Los valores coinciden: $p = 0.0265$ con corrección y $p = 0.0126$ sin ella.
+
+### Odds ratio e IC del 95 % aproximado
+
+$$
+\hat{\Psi} = \frac{d_1}{d_2} = \frac{11}{2} = 5.50
+$$
+
+El intervalo aproximado se calcula primero para la proporción $\phi = d_1 / d$ y luego se transforma con $\Psi = \phi / (1 - \phi)$. Los límites de $\phi$ se obtienen con `prop.test()`, como en clase.
+
+#### Comprobación en R
+
+```{r}
+#| label: or-proptest
+or <- d1 / d2
+or
+
+# Equivale al test de McNemar con corrección de Yates
+prop.test(d1, d1 + d2)
+
+ci.p <- prop.test(d1, d1 + d2)$conf.int
+ci.or <- ci.p / (1 - ci.p)
+ci.or
+```
+
+El intervalo aproximado para el OR es $(1.16;\ 35.89)$.
+
+### IC del 95 % exacto
+
+Se recomienda porque hay pocos pares discordantes ($d = 13$).
+
+
+$$
+\Psi_L = \frac{d_1}{(d_2 + 1)\,F_{0.975}(6,\,22)} = \frac{11}{3 \times 3.0546} = 1.20
+$$
+
+$$
+\Psi_U = \frac{(d_1 + 1)\,F_{0.975}(24,\,4)}{d_2} = \frac{12 \times 8.5109}{2} = 51.07
+$$
+
+#### Comprobación en R
+
+```{r}
+#| label: ic-exacto
+FL <- qf(0.975, 2 * (d2 + 1), 2 * d1)  # qf(0.975, 6, 22)
+FU <- qf(0.975, 2 * (d1 + 1), 2 * d2)  # qf(0.975, 24, 4)
+psi_L <- d1 / ((d2 + 1) * FL)
+psi_U <- (d1 + 1) * FU / d2
+c(LI_exacto = psi_L, LS_exacto = psi_U)
+```
+
+### Prueba binomial exacta
+
+**Planteamiento**
+
+Bajo $H_0$, el número de pares con el caso expuesto sigue una distribución binomial con $n = 13$ y $\phi = 0.5$. El valor $p$ bilateral es:
+
+$$
+p = 2 \sum_{k=11}^{13} \binom{13}{k} (0.5)^{13} = 2 \times \frac{78 + 13 + 1}{8192} = 0.0225
+$$
+
+#### Comprobación en R
+
+```{r}
+#| label: binomial
+binom.test(d1, d1 + d2, p = 0.5)
+```
+
+### Conclusión
+
+Al 5 % de significancia, hay evidencia de asociación entre la exposición materna al polvo durante el embarazo y la leucemia linfoblástica aguda en los hijos ($\hat{\Psi} = 5.50$; IC 95 % exacto: 1.20 a 51.07). La estimación es imprecisa porque solo hay 13 pares discordantes. Además, puede haber sesgo de memoria, ya que las entrevistas se realizaron después del diagnóstico e incluso tras el fallecimiento de algunos casos.
 
 ## Woodward 6.12
 
