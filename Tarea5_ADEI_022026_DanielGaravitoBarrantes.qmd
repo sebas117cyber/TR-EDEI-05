@@ -33,17 +33,242 @@ execute:
 
 ## Woodward 5.3
 
+![sobre los datos](imagenes-ejer/ejer-5_3-comple.png){width="50%"}
+
 
 ![Ejercicio 5.3](imagenes-ejer/ejer-5_3.png){width="100%"}
+
+
+Al leer los datos se obtienen 682 observaciones con las variables de:
+
+Tiempo en dias, Evento: 0 (fallecimiento) ; 1 (Censura), genero, edad, educacion (analfabeto o alfabetizado), religion, estado civil y el estado del tumor.
+
+```{r, include=FALSE}
+# paquetes
+
+library(survival)
+library(ggplot2)
+library(ggfortify)
+library(gridExtra)
+library(survminer)
+library(knitr)
+```
+
 
 ```{r}
 
 datos_53 <- read.table("datos_05.txt", header = TRUE)
 
+names(datos_53) <- c("tiempo", "censura", "sexo", "edad",
+                     "educacion", "religion", "estado_civil", "tumor")
+
+# Evento (muerte) = 1, censura = 0
+datos_53$status <- 1 - datos_53$censura
+
+# Educación como factor: 1 = alfabetizado, 2 = analfabeto
+datos_53$educacion <- factor(datos_53$educacion,
+                             levels = c(1, 2),
+                             labels = c("Alfabetizado", "Analfabeto"))
+
+df <- data.frame(datos_53)
+# head(df)
+# str(df)
+
+
+```
+
+### Descripcion de los datos
+
+```{r}
+
+by(df$tiempo, df$educacion, summary)
+
+```
+
+
+```{r}
+
+
+tab <- table(df$educacion, df$status)
+
+kable(
+  tab,
+  col.names = c("Censurado (0)", "Evento (1)"),
+  caption = "Distribución de eventos según nivel educativo"
+)
+
+```
+
+
+```{r}
+
+ggplot(df, aes(y = tiempo, x = educacion, group = educacion, fill = educacion)) +
+  geom_boxplot() +
+  stat_summary(fun = mean, geom = "point", shape = 20,
+               size = 4, color = "yellow")
+
+
+```
+
+### i) Estimaciones de kaplen-meier de alfabetizado y analfabetos
+
+```{r}
+KM_fit <- survfit(Surv(tiempo, status) ~ educacion, data = df)
+```
+
+
+```{r}
+
+KM_alf <- survfit(Surv(tiempo, status) ~ 1, data = subset(df, educacion == "Alfabetizado"))
+KM_ana <- survfit(Surv(tiempo, status) ~ 1, data = subset(df, educacion == "Analfabeto"))
+
+```
+
+```{r, include=FALSE}
+
+tabla_km_resumen <- function(modelo_km, titulo = "") {
+  s <- summary(modelo_km)
+  
+  
+  tabla <- data.frame(
+    time = s$time,
+    n.risk = s$n.risk,
+    n.event = s$n.event,
+    survival = s$surv,
+    std.err = s$std.err,
+    lower = s$lower,
+    upper = s$upper
+  )
+  
+  
+  ci_pct <- paste0(round(modelo_km$conf.int * 100), "% IC")
+  names(tabla)[6:7] <- c(paste("inferior", ci_pct), paste("superior", ci_pct))
+  
+  
+  n <- nrow(tabla)
+  if (n > 20) {
+    fila_puntos <- as.data.frame(as.list(rep("...", ncol(tabla))))
+    names(fila_puntos) <- names(tabla)
+    
+    
+    tabla_fmt <- tabla
+    tabla_fmt[] <- lapply(tabla_fmt, function(x) if(is.numeric(x)) round(x, 4) else x)
+    
+    tabla_final <- rbind(head(tabla_fmt, 10), fila_puntos, tail(tabla_fmt, 10))
+  } else {
+    tabla_final <- tabla
+  }
+  
+  kable(
+    tabla_final,
+    digits = 4,
+    row.names = FALSE,
+    align = "c",
+    caption = titulo
+  )
+}
+
+```
+
+
+```{r}
+
+# summary(KM_alf)
+
+tabla_km_resumen(KM_alf, "Estimación Kaplan-Meier: Grupo Alfabetizado")
+
+
+```
+
+```{r}
+
+# summary(KM_ana)
+
+tabla_km_resumen(KM_ana, "Estimación Kaplan-Meier: Grupo Analfabeta")
+
+
 ```
 
 
 
+### ii) Grafico de la curva de superviviencia alfabetizados vs analfabetas
+
+```{r, include=FALSE}
+
+grasuv_2 <- ggsurvplot(KM_fit, data = df,
+           size = 1,
+           palette = c("#43CD80", "#CD4F39"),
+           conf.int = TRUE,
+           pval = TRUE,
+           risk.table = TRUE,
+           risk.table.col = "strata",
+           legend.labs = c("Alfabetizado", "Analfabeto"),
+           xlab = "Tiempo (días)",
+           ylab = "Probabilidad de supervivencia",
+           risk.table.height = 0.25,
+           ggtheme = theme_bw(),
+           surv.median.line = "hv", alpha = 0.7)
+
+```
+
+
+![Grafico de supervivencia 5.3 ii](imagenes-ejer/5_3_grafico.png){width="95%"}
+
+### iii) Comparacion de probabilidades a un año
+
+```{r}
+
+KM99 <- survfit(Surv(tiempo, status) ~ educacion, data = df,
+                conf.int = 0.99, conf.type = "plain")
+s365 <- summary(KM99, times = 365)
+
+res <- data.frame(grupo  = s365$strata,
+                  S_1año = s365$surv,
+                  EE     = s365$std.err,
+                  IC99_inf = s365$lower,
+                  IC99_sup = s365$upper)
+kable(
+  res, 
+  col.names = c("grupo", "S 1año", "EE", "IC inf 99%", "IC sup 99%"), 
+  caption = "Tabla de comparacion de probabilidades "
+)
+
+
+```
+
+```{r}
+# Diferencia de supervivencias a 1 año (Alfabetizado - Analfabeto)
+z      <- qnorm(1 - 0.01 / 2)            # cuantil de 99%
+dif    <- s365$surv[1] - s365$surv[2]
+ee_dif <- sqrt(s365$std.err[1]^2 + s365$std.err[2]^2)
+IC_dif <- c(dif - z * ee_dif, dif + z * ee_dif)
+
+cat("Diferencia S(365): ", round(dif, 4), "\n")
+cat("EE de la diferencia: ", round(ee_dif, 4), "\n")
+cat("IC 99% de la diferencia: [", round(IC_dif[1], 4), ",", round(IC_dif[2], 4), "]\n")
+
+```
+
+
+```{r}
+
+
+z_obs <- dif / ee_dif
+p_dif <- 2 * (1 - pnorm(abs(z_obs)))
+cat("z =", round(z_obs, 3), " p-valor =", round(p_dif, 4), "\n")
+
+```
+### iv) Test log-rank para la supervivencia de analfabetas vs alfabetizados
+
+```{r}
+
+lr <- survdiff(Surv(tiempo, status) ~ educacion, data = df)
+lr
+
+p_lr <- 1 - pchisq(lr$chisq, df = length(lr$n) - 1)
+cat("Chi-cuadrado =", round(lr$chisq, 3), " gl = 1  p-valor =", signif(p_lr, 4), "\n")
+
+```
 
 
 # Numeral 2
