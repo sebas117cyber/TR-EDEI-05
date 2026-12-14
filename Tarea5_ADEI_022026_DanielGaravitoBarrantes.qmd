@@ -267,7 +267,7 @@ cat("Chi-cuadrado =", round(lr$chisq, 3), " gl = 1  p-valor =", signif(p_lr, 4),
 
 ## Woodward ejercicio 5.4
 
-![Ejercicio 5.4](imagenes-ejer/ejer-5_4.png){width="100%"}
+![Ejercicio 5.4](imagenes-ejer/ejer-5_4.png){width="80%"}
 
 # Numeral 3
 
@@ -683,3 +683,119 @@ Al 5 % de significancia, hay evidencia de asociación entre la exposición mater
 ## Woodward 6.12
 
 ![Ejercicio 6.12](imagenes-ejer/ejer-6_12.png){width="100%"}
+
+
+### Tener en cuenta
+
+- Evento: Tromboembolismo venoso (VTE)
+
+- Exposicion: Terapia de reemplazo hormonal (HRT: Sí / No).
+
+- Estratos de emparejado hay 1 caso y $M$ controles $M=1 \ ; \ M=2$
+
+- r el numero de expuestos ($r=0,1,... \ ,  M+1$) con: 
+
+casos concordantes $r=0$ ningun expuesto y $r=M+1$ todos expuestos
+
+cason discordantes ($1 \leq r \leq M$)
+
+- Razon 1:1 ($M=1$)
+
+$r=1$ caso de expuestos y control no expuesto: 7 pares
+caso no expuestos y control expuesto: 1 par
+
+total de pares: $r=1:n = 7+1 = 8$
+
+- Razon 1:2 ($M=2$)
+
+$r=1$ caso de expuestos y 0 controles de  expuestos: 15 trios
+caso no expuestos y 1 control expuesto: 11 trios
+
+total de trios: $r=1:n = 15+11 = 26$
+
+$r=2$ caso de expuestos y 1 control de expuestos: 15 trios
+caso no expuestos y 2 controles de expuestos: 3 trios
+
+total de trios: $r=1:n = 15+3 = 18$
+
+
+
+### i) Test de no asociacion
+
+- $H_0: = 1$, no hay asociación entre la HRT y tromboembolismo venoso.
+- $H_1: \neq 1$, Existe hay asociación.
+
+Valor esperado y varianza: 
+
+$$
+E = \frac{r}{M+r} \ ; \ V = \frac{r(M+1-r)}{(M+1)^2}
+$$
+
+1. Estrato 1:1 $r= 1 \ (n=8)$ pares
+
+$$
+E_1= 8* \frac{1}{2} = 4
+$$
+
+$$
+V_1= 8* \frac{1*1}{2^2} = 2
+$$
+
+casos de expuestos observados $O_1=7$
+
+2. Estrato 1:2 $r= 1 \ (n=26)$ trios
+
+$$
+E_2= 26* \frac{1}{3} = \frac{26}{3} \approx 8.667
+$$
+
+$$
+V_2= 26* \frac{1*(3-1)}{3^2} = \frac{52}{9} \approx 5.778
+$$
+
+casos de expuestos observados $O_2=15$
+
+
+3. Estrato 1:2 $r= 2 \ (n=18)$ trios
+
+$$
+E_3= 18* \frac{2}{3} = 12
+$$
+
+$$
+V_3= 18* \frac{2*(3-2)}{3^2} = \frac{36}{9} = 4
+$$
+
+casos de expuestos observados $O_3=15$
+
+- totales:
+
+$O_{total} = 7 + 15+15 = 37$ 
+
+$E_{total} = 4 + 8.667 + 12 \approx 24.667$
+
+$V_{total} = 2 + 5.778 + 4 \approx 11.778$
+
+$O_{total} - E_{total} = 37 - 24.667 \approx 12.333$
+
+Estadistico $\chi^2_{MH}$:
+
+$$
+\chi^2 = \frac{(O_{total} - E_{total})^2}{V_{total}}= \frac{(12.333)^2}{11.778} \approx 12.914
+$$
+
+Con un grado de libertad.
+
+Valor $p \approx 0.003 < 0.05$ se rechaza $H_0$
+
+Por ende se encontrò evidencia estadìstica suficiente que muestra la existencia de una asociaciòn entre la terapia de reemplazo hormonal HRT y el trombolismo venenoso.
+
+
+
+
+
+
+### ii) Odds ratio usuarios vs no usuarios
+
+
+
