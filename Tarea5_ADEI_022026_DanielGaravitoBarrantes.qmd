@@ -722,8 +722,8 @@ total de trios: $r=1:n = 15+3 = 18$
 
 ### i) Test de no asociacion
 
-- $H_0: = 1$, no hay asociación entre la HRT y tromboembolismo venoso.
-- $H_1: \neq 1$, Existe hay asociación.
+- $H_0:$, No hay asociación entre la HRT y tromboembolismo venoso.
+- $H_1:$, Existe asociación.
 
 Valor esperado y varianza: 
 
