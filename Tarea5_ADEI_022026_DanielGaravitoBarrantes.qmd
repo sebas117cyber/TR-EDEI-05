@@ -35,11 +35,15 @@ execute:
 
 ![sobre los datos](imagenes-ejer/ejer-5_3-comple.png){width="50%"}
 
+
 ![Ejercicio 5.3](imagenes-ejer/ejer-5_3.png){width="100%"}
+
 
 Al leer los datos se obtienen 682 observaciones con las variables de:
 
 Tiempo en dias, Evento: 0 (fallecimiento) ; 1 (Censura), genero, edad, educacion (analfabeto o alfabetizado), religion, estado civil y el estado del tumor.
+
+Para facilidad de calculo en R se creo una nueva variable llamada status que toma 1 - censura. Cambiando asi evento: 1 (fallecimiento) ; 0 (Censura).
 
 ```{r, include=FALSE}
 # paquetes
@@ -50,10 +54,8 @@ library(ggfortify)
 library(gridExtra)
 library(survminer)
 library(knitr)
-library(epiR)
-
-
 ```
+
 
 ```{r}
 
@@ -84,6 +86,7 @@ df <- data.frame(datos_53)
 by(df$tiempo, df$educacion, summary)
 
 ```
+\newpage
 
 ```{r}
 
@@ -92,11 +95,12 @@ tab <- table(df$educacion, df$status)
 
 kable(
   tab,
-  col.names = c("Censurado (0)", "Evento (1)"),
+  col.names = c("Censurado (0)", "Evento fallecimiento (1)"),
   caption = "Distribución de eventos según nivel educativo"
 )
 
 ```
+
 
 ```{r}
 
@@ -108,11 +112,18 @@ ggplot(df, aes(y = tiempo, x = educacion, group = educacion, fill = educacion)) 
 
 ```
 
+Al explorar los datos se encontro que el $77.6 \% $ de las personas de la muestra pertenecen al grupo de analfabetos.
+
+El boxplot nos muestra que las media dias es muy cercana entre los dos grupos y el grupo de analfabetos es presenta mas variabilidad, no implica que la supervivencia sea igual.
+
+
+
 ### i) Estimaciones de kaplen-meier de alfabetizado y analfabetos
 
 ```{r}
 KM_fit <- survfit(Surv(tiempo, status) ~ educacion, data = df)
 ```
+
 
 ```{r}
 
@@ -167,6 +178,7 @@ tabla_km_resumen <- function(modelo_km, titulo = "") {
 
 ```
 
+
 ```{r}
 
 # summary(KM_alf)
@@ -175,6 +187,13 @@ tabla_km_resumen(KM_alf, "Estimación Kaplan-Meier: Grupo Alfabetizado")
 
 
 ```
+
+La ultima tabla tiene las 10 primeras observacion y las 10 ultimas de las estimacion de kaplan-Meier para el grupo de alfabetizados.
+
+Se encontro que la supervivencia baja de forma gradual, para el dia 4 se presenta el primer evento con una supervivencia del $99.35 \%$ y alrededor del dias 173-174 se encuentra la mediana de supervivencia $\approx 174$.
+
+El ultimo evento ocurre en el dia 320 con una supervivencia del $41.54 \%$ presentandoce despues unicamente censuras hasta el dia 700.
+
 
 ```{r}
 
@@ -185,7 +204,15 @@ tabla_km_resumen(KM_ana, "Estimación Kaplan-Meier: Grupo Analfabeta")
 
 ```
 
-### ii) Grafico de la curva de superviviencia alfabetizados vs analfabetas
+De la tabla para el grupo analfabeta se encontro que la caida inicial es mucho mas brusca, en el dia 1 se presentaron 17 eventos, la supervivencia baja a $81.24 \%$ para el dia 10 una caida considerable con respecto al grupo de alfabetizados.
+
+La mediana de supervivencia se encuentra entre el dia 136-138 $\approx 138$. 
+
+La curva baja hasta el dia 600 y la supervivencia llega a $0\%$ en el dia 862 se presenta la ultima observacion siendo un evento.
+
+En general los IC son más angostos en los analfabetos porque hay más personas en riesgo. En los alfabetizados se ensanchan con el tiempo porque cada vez quedan menos personas en riesgo y se evidencia que las personal analfabetas tiene una curva de supervivencia que decae mucho mas que la de alfabetas.
+
+### ii) Grafico de la curva de supervivencia alfabetizados vs analfabetas
 
 ```{r, include=FALSE}
 
@@ -205,7 +232,19 @@ grasuv_2 <- ggsurvplot(KM_fit, data = df,
 
 ```
 
-![Grafico de supervivencia 5.3 ii](imagenes-ejer/5_3_grafico.png){width="95%"}
+
+![Ejercicio 5.4](imagenes-ejer/5_3_grafico.png){width="95%"}
+
+
+Del grafico de supervivencia se deduce lo siguiente:
+
+En la face inicial ($0 \ a \ 100$) dias, la curva verde de alfabetizados esta por encima de la roja de los analfabetas por lo que inicialmente la supervivencia decae mucho mas rapido para los analfabetas con respecto a los alfabetas. Las bandas de confianza se separan dando a entender que existe una diferencia significativa.
+
+En la fase intermedia ($\approx 140 \ a \ 200$) dias las curvas se acercan y se combinan sus bandas de confianza, en esta face se presentan sus medianas de supervivencia y la diferencia es de $\approx 36$ dias, las curvas no chocan en ningun momento.
+
+Y en la fase tardia ($> 200$) dias, la curva de los alfavetizados se estabiliza alrededor de $0.42 \ a \ 0.45$ mientras que la curva de analfabeto sigue decendiendo, se evidencian mas censuras en la curva de alfabetizados en esta fase.
+
+De la tabla de riesgo se infiere los mismo resultados, existe una diferencia significativa entre los dos grupos al inicio y las comparaciones tardias presentan muy pocos datos.
 
 ### iii) Comparacion de probabilidades a un año
 
@@ -229,6 +268,11 @@ kable(
 
 ```
 
+Segun la ultima tabla , pasado un año Aproximadamente $41.5 \%$ de los alfabetizados sigue vivo al año, frente a $27.1 \%$ de los analfabetos una diferencia del $14.5 \%$.
+
+El IC de los alfabetizados es mas amplio que el de analfebetos debido a que pasados 365 dias de un año quedan pocos alfabetizados en riesgo.
+
+
 ```{r}
 # Diferencia de supervivencias a 1 año (Alfabetizado - Analfabeto)
 z      <- qnorm(1 - 0.01 / 2)            # cuantil de 99%
@@ -251,7 +295,14 @@ cat("z =", round(z_obs, 3), " p-valor =", round(p_dif, 4), "\n")
 
 ```
 
+Segun el ultimo resultado de la diferencia entre alfabetizados y analfabetas pasado 365 dias, se evidencia que su IC al $99\%$ de confianza contien al cero por ende no hay una diferencia significativa al $1\%$
+
+
 ### iv) Test log-rank para la supervivencia de analfabetas vs alfabetizados
+
+- $H_0:$ Las funciones de supervivencia de alfabetizados y analfabetos son iguales en todo tiempo.
+
+- $H_1:$ Las funciones son distintan en algun momento.
 
 ```{r}
 
@@ -262,12 +313,35 @@ p_lr <- 1 - pchisq(lr$chisq, df = length(lr$n) - 1)
 cat("Chi-cuadrado =", round(lr$chisq, 3), " gl = 1  p-valor =", signif(p_lr, 4), "\n")
 
 ```
+La prueba log-rank que utiliza toda la curva de surpevivencia de ambos grupos rechaza $H_0$ con un estadistico $\chi^2 = 10.271$ lo que implica que existe evidencia estadistica suficiente para determinar que las curvas son glovalmente diferentes.
+
+### conclusiòn
+
+Las curvas de supervivencia de pacientes con cancer de pulmon son globalmente diferentes, los alfabetizados presentan una supervivencia distinta sobreviviendo mas frente a los analfabetas, se confirma por la grafica y la diferencia entre sus medianas. La mayor diferencia se muestra en etapas tempranas donde los analbetas tienen una mortalidad temprana muy alta pero pasado un año la diferencia no es significativo al $99\%$ de confianza pero si al $95\%$ esto puede ser debido a un gran numero de censuras en el grupo de alfabetizados.
+
+### tablas completas de kaplen-meier
+
+- **Alfabetizados**
+
+```{r, include=TRUE}
+summary(KM_alf)
+```
+
+- **Analfabetos**
+
+```{r, include=TRUE}
+options(max.print = 10000)
+summary(KM_ana)
+```
+
 
 # Numeral 2
 
 ## Woodward ejercicio 5.4
 
-![Ejercicio 5.4](imagenes-ejer/ejer-5_4.png){width="80%"}
+![Ejercicio 5.4](imagenes-ejer/ejer-5_4.png){width="100%"}
+
+
 
 # Numeral 3
 
@@ -406,7 +480,7 @@ pollo_emp <- matrix(c(14, 5, 11, 6), ncol = 2)
 
 chisq.test(pollo_emp, correct = FALSE)
 fisher.test(pollo_emp)
-epi.2by2(pollo_emp, method = "case.control")
+# epi.2by2(pollo_emp, method = "case.control")
 ```
 
 
@@ -442,7 +516,7 @@ cualq_pollo <- matrix(c(16, 3, 16, 1), ncol = 2)
 
 chisq.test(cualq_pollo, correct = FALSE)
 fisher.test(cualq_pollo)
-epi.2by2(cualq_pollo, method = "case.control")
+# epi.2by2(cualq_pollo, method = "case.control")
 ```
 
 
@@ -478,7 +552,7 @@ rollos <- matrix(c(14, 5, 3, 14), ncol = 2)
 
 chisq.test(rollos, correct = FALSE)
 fisher.test(rollos)
-epi.2by2(rollos, method = "case.control")
+# epi.2by2(rollos, method = "case.control")
 
 ```
 
@@ -515,7 +589,7 @@ arroz <- matrix(c(14, 5, 9, 8), ncol = 2)
 
 chisq.test(arroz, correct = FALSE)
 fisher.test(arroz)
-epi.2by2(arroz, method = "case.control")
+# epi.2by2(arroz, method = "case.control")
 ```
 
 
@@ -722,8 +796,8 @@ total de trios: $r=1:n = 15+3 = 18$
 
 ### i) Test de no asociacion
 
-- $H_0:$, No hay asociación entre la HRT y tromboembolismo venoso.
-- $H_1:$, Existe asociación.
+- $H_0:$, no hay asociación entre la HRT y tromboembolismo venoso.
+- $H_1:$, Existe hay asociación.
 
 Valor esperado y varianza: 
 
@@ -788,7 +862,7 @@ Con un grado de libertad.
 
 Valor $p \approx 0.003 < 0.05$ se rechaza $H_0$
 
-Por ende se encontrò evidencia estadìstica suficiente que muestra la existencia de una asociaciòn entre la terapia de reemplazo hormonal HRT y el trombolismo venenoso.
+Por ende se encontro evidencia estadistica suficiente que muestra la existencia de una asociacion entre la terapia de reemplazo hormonal HRT y el trombolismo venenoso.
 
 
 
